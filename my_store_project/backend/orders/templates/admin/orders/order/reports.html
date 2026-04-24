@@ -1,0 +1,188 @@
+{% extends "admin/base_site.html" %}
+
+{% block extrastyle %}
+  {{ block.super }}
+  <style>
+    .reports-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin: 24px 0;
+    }
+
+    .report-card,
+    .report-panel {
+      background: #fff;
+      border: 1px solid #d7d7d7;
+      border-radius: 10px;
+      padding: 18px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    .report-card h2,
+    .report-panel h2 {
+      margin-top: 0;
+      margin-bottom: 8px;
+    }
+
+    .metric-value {
+      font-size: 2rem;
+      font-weight: 700;
+      margin: 0;
+      color: #0f5132;
+    }
+
+    .metric-label {
+      margin: 0;
+      color: #555;
+    }
+
+    .report-layout {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 20px;
+    }
+
+    .revenue-chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 14px;
+      min-height: 220px;
+      padding: 12px 0 4px;
+      overflow-x: auto;
+    }
+
+    .chart-bar-group {
+      min-width: 72px;
+      text-align: center;
+    }
+
+    .chart-bar {
+      height: 160px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+
+    .chart-bar-fill {
+      width: 36px;
+      border-radius: 10px 10px 0 0;
+      background: linear-gradient(180deg, #417690 0%, #0f5132 100%);
+    }
+
+    .chart-label {
+      font-size: 0.85rem;
+      color: #555;
+    }
+
+    .report-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .report-table th,
+    .report-table td {
+      padding: 10px 8px;
+      border-bottom: 1px solid #ececec;
+      text-align: left;
+    }
+
+    .empty-state {
+      color: #666;
+      margin: 0;
+    }
+
+    .report-actions {
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .report-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+{% endblock %}
+
+{% block breadcrumbs %}
+  <div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">Home</a>
+    &rsaquo; <a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a>
+    &rsaquo; <a href="{% url 'admin:orders_order_changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
+    &rsaquo; Reports
+  </div>
+{% endblock %}
+
+{% block content %}
+  <div id="content-main">
+    <div class="report-actions">
+      <a class="button" href="{% url 'admin:orders_order_changelist' %}">Back to orders</a>
+    </div>
+
+    <div class="reports-grid">
+      <section class="report-card">
+        <h2>Total sales</h2>
+        <p class="metric-value">${{ total_sales|floatformat:2 }}</p>
+        <p class="metric-label">Revenue from paid, shipped, and delivered orders.</p>
+      </section>
+      <section class="report-card">
+        <h2>Number of orders</h2>
+        <p class="metric-value">{{ total_orders }}</p>
+        <p class="metric-label">All orders currently stored in the system.</p>
+      </section>
+      <section class="report-card">
+        <h2>Completed orders</h2>
+        <p class="metric-value">{{ completed_orders }}</p>
+        <p class="metric-label">Orders counted toward sales analytics.</p>
+      </section>
+    </div>
+
+    <div class="report-layout">
+      <section class="report-panel">
+        <h2>Revenue over time</h2>
+        {% if revenue_over_time %}
+          <div class="revenue-chart">
+            {% for entry in revenue_over_time %}
+              <div class="chart-bar-group">
+                <div class="chart-bar">
+                  <div class="chart-bar-fill" style="height: {{ entry.chart_height }}px;" title="${{ entry.revenue|floatformat:2 }}"></div>
+                </div>
+                <div class="chart-label">{{ entry.day|date:"M j" }}</div>
+                <div class="chart-label">${{ entry.revenue|floatformat:2 }}</div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="empty-state">No completed-order revenue yet.</p>
+        {% endif %}
+      </section>
+
+      <section class="report-panel">
+        <h2>Top-selling products</h2>
+        {% if top_products %}
+          <table class="report-table">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Units</th>
+                <th>Revenue</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for product in top_products %}
+                <tr>
+                  <td>{{ product.product_name }}</td>
+                  <td>{{ product.units_sold }}</td>
+                  <td>${{ product.revenue|floatformat:2 }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <p class="empty-state">No product sales data yet.</p>
+        {% endif %}
+      </section>
+    </div>
+  </div>
+{% endblock %}
